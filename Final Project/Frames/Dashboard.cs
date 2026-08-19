@@ -5,98 +5,219 @@ using System.Data;
 using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
+using Final_Project.BLL;
+using Final_Project.DAL;
+using Final_Project.Models;
 
 namespace Final_Project
 {
     public partial class Dashboard : Form
     {
-        public Dashboard()
+        private int _currentUserId = 0;
+        private int _currentOrganizationId = 0;
+        private InventoryService _inventoryService = new InventoryService();
+        private TaskService _taskService = new TaskService();
+        private ActivityLogRepository _activityLogRepository = new ActivityLogRepository();
+
+        /// <summary>
+        /// Initialize Dashboard with user context
+        /// </summary>
+        public Dashboard(int userId = 0, int organizationId = 0)
         {
             InitializeComponent();
+            _currentUserId = userId;
+            _currentOrganizationId = organizationId;
         }
 
         private void Dashboard_Load(object sender, EventArgs e)
         {
-            LoadDashboardData();
+            try
+            {
+                LoadDashboardData();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error loading dashboard: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void LoadDashboardData()
         {
-            // TODO: Load data from database
-            // For now, display placeholder data
-            lblInventoryCount.Text = "284";
-            lblLowStockCount.Text = "8";
-            lblPendingTasksCount.Text = "21";
-            lblOverdueCount.Text = "3";
+            try
+            {
+                if (_currentOrganizationId <= 0)
+                {
+                    MessageBox.Show("No organization context. Please log in again.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
 
-            UpdateActivityLog();
+                // Load inventory statistics
+                var inventoryStats = _inventoryService.GetInventoryStats(_currentOrganizationId);
+                lblInventoryCount.Text = inventoryStats["Total"].ToString();
+                lblLowStockCount.Text = inventoryStats["LowStock"].ToString();
+
+                // Load task statistics
+                var taskStats = _taskService.GetTaskStats(_currentOrganizationId);
+                lblPendingTasksCount.Text = taskStats["Pending"].ToString();
+                lblOverdueCount.Text = taskStats["Overdue"].ToString();
+
+                // Load recent activity
+                UpdateActivityLog();
+
+                // Update greeting
+                UserRepository userRepo = new UserRepository();
+                User currentUser = userRepo.GetUserById(_currentUserId);
+                if (currentUser != null)
+                {
+                    lblGreeting.Text = $"Good {GetTimeGreeting()}, {currentUser.FullName} 👋";
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error loading dashboard data: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void UpdateActivityLog()
         {
-            lstActivity.Items.Clear();
-            // TODO: Load from database
-            lstActivity.Items.Add("● Bond Paper inventory updated - 2 minutes ago");
-            lstActivity.Items.Add("● Equipment Delivery task completed - 15 minutes ago");
-            lstActivity.Items.Add("● USB Cable added to inventory - 1 hour ago");
+            try
+            {
+                lstActivity.Items.Clear();
+                var activities = _activityLogRepository.GetRecentActivities(_currentOrganizationId, 10);
+
+                foreach (var activity in activities)
+                {
+                    lstActivity.Items.Add("● " + activity);
+                }
+
+                if (activities.Count == 0)
+                {
+                    lstActivity.Items.Add("No recent activity");
+                }
+            }
+            catch (Exception ex)
+            {
+                lstActivity.Items.Clear();
+                lstActivity.Items.Add("Error loading activity log: " + ex.Message);
+            }
+        }
+
+        private string GetTimeGreeting()
+        {
+            int hour = DateTime.Now.Hour;
+            if (hour < 12) return "morning";
+            if (hour < 17) return "afternoon";
+            return "evening";
         }
 
         private void BtnAddItem_Click(object sender, EventArgs e)
         {
-            // TODO: Open Add Item form
-            // AddEditItem addForm = new AddEditItem();
-            // addForm.ShowDialog();
-            // LoadDashboardData();
+            try
+            {
+                // AddEditItem addForm = new AddEditItem();
+                // if (addForm.ShowDialog() == DialogResult.OK)
+                // {
+                //     LoadDashboardData();
+                // }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void BtnCreateTask_Click(object sender, EventArgs e)
         {
-            // TODO: Open Create Task form
-            // CreateEditTask taskForm = new CreateEditTask();
-            // taskForm.ShowDialog();
-            // LoadDashboardData();
+            try
+            {
+                // CreateEditTask taskForm = new CreateEditTask();
+                // if (taskForm.ShowDialog() == DialogResult.OK)
+                // {
+                //     LoadDashboardData();
+                // }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void BtnInventory_Click(object sender, EventArgs e)
         {
-            // TODO: Open Inventory List form
-            // InventoryList inventoryForm = new InventoryList();
-            // inventoryForm.Show();
-            // this.Hide();
+            try
+            {
+                // InventoryList inventoryForm = new InventoryList(_currentUserId, _currentOrganizationId);
+                // inventoryForm.Show();
+                // this.Hide();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error opening inventory: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void BtnTasks_Click(object sender, EventArgs e)
         {
-            // TODO: Open Tasks form
-            // TasksList tasksForm = new TasksList();
-            // tasksForm.Show();
-            // this.Hide();
+            try
+            {
+                // TasksList tasksForm = new TasksList(_currentUserId, _currentOrganizationId);
+                // tasksForm.Show();
+                // this.Hide();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error opening tasks: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void BtnPersonnel_Click(object sender, EventArgs e)
         {
-            // TODO: Open Personnel form
-            // Personnel personelForm = new Personnel();
-            // personelForm.Show();
-            // this.Hide();
+            try
+            {
+                // Personnel personelForm = new Personnel(_currentUserId, _currentOrganizationId);
+                // personelForm.Show();
+                // this.Hide();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error opening personnel: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void BtnAnalytics_Click(object sender, EventArgs e)
         {
-            // TODO: Open Analytics form
-            // Analytics analyticsForm = new Analytics();
-            // analyticsForm.Show();
-            // this.Hide();
+            try
+            {
+                // Analytics analyticsForm = new Analytics(_currentUserId, _currentOrganizationId);
+                // analyticsForm.Show();
+                // this.Hide();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error opening analytics: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void BtnSettings_Click(object sender, EventArgs e)
         {
-            // TODO: Open Settings form
+            try
+            {
+                // Settings settingsForm = new Settings(_currentUserId, _currentOrganizationId);
+                // settingsForm.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error opening settings: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void BtnLogout_Click(object sender, EventArgs e)
         {
-            // TODO: Clear session data
+            // Clear session
+            _currentUserId = 0;
+            _currentOrganizationId = 0;
+
+            // Return to login
             UserLogin loginForm = new UserLogin();
             loginForm.Show();
             this.Close();
